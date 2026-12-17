@@ -1,5 +1,6 @@
 {
 	"kiloshortcuts.button.ender_chest": "Ender Chest",
 	"kiloshortcuts.button.anvil": "Anvil",
-	"kiloshortcuts.button.crafting_table": "Crafting Table"
+	"kiloshortcuts.button.crafting_table": "Crafting Table",
+	"kiloshortcuts.put_away": "Put away the item on your cursor or in the crafting grid first"
 }

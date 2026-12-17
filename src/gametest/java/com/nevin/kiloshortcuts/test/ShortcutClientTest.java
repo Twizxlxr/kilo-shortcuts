@@ -55,28 +55,37 @@ public class ShortcutClientTest implements FabricClientGameTest {
 			clickShortcut(context, 0, ContainerScreen.class);
 			clickShortcut(context, 2, CraftingScreen.class);
 
-			// Click with an item on the cursor: it must end up back in the inventory.
-			openInventory(context);
-			context.runOnClient(mc -> mc.gameMode.handleContainerInput(0, 36, 0,
-					ContainerInput.PICKUP, mc.player));
-			context.waitTicks(5);
-			check(context.computeOnClient(mc -> mc.player.containerMenu.getCarried().is(Items.DIAMOND)),
-					"test setup: diamonds should be on the cursor");
-			click(context, context.computeOnClient(mc -> button(mc, 1)));
-			context.waitForScreen(AnvilScreen.class);
-			context.waitTicks(5);
-			context.takeScreenshot("anvil");
-			check(context.computeOnClient(mc -> mc.player.containerMenu.getCarried().isEmpty()
-					&& mc.player.getInventory().countItem(Items.DIAMOND) == 5), "client lost the carried item");
-			check(world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
-					.getInventory().countItem(Items.DIAMOND) == 5), "server lost the carried item");
-			closeScreen(context);
+			checkLooseItemsBlockButtons(context, world);
+			clickShortcut(context, 1, AnvilScreen.class);
 
 			checkNothingMoves(context, world);
 			toggleRecipeBook(context);
 			checkNothingMoves(context, world);
+			checkTakingFromEnderChest(context, world);
 			context.takeScreenshot("finished");
 		}
+	}
+
+	/** Buttons must do nothing, and lose nothing, with an item on the cursor or in the 2x2 grid. */
+	private static void checkLooseItemsBlockButtons(ClientGameTestContext context, TestSingleplayerContext world) {
+		openInventory(context);
+		for (int gridSlot : new int[]{-1, 1}) {
+			context.runOnClient(mc -> {
+				if (gridSlot == -1) {
+					mc.gameMode.handleContainerInput(0, 36, 0, ContainerInput.PICKUP, mc.player);
+				} else {
+					mc.gameMode.handleContainerInput(0, gridSlot, 0, ContainerInput.PICKUP, mc.player);
+				}
+			});
+			context.waitTicks(5);
+			click(context, context.computeOnClient(mc -> button(mc, 1)));
+			context.waitTicks(5);
+			context.takeScreenshot("greyed-out");
+			check(context.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen), "button should be greyed out");
+		}
+		closeScreen(context);
+		check(world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
+				.getInventory().countItem(Items.DIAMOND)) == 5, "lost the loose item");
 	}
 
 	/** With every slot full, no button may move or drop anything. */
@@ -120,6 +129,31 @@ public class ShortcutClientTest implements FabricClientGameTest {
 		check(context.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen), "right click closed the inventory");
 		closeScreen(context);
 		check(before.equals(serverInventory(world)), "right click changed the inventory");
+	}
+
+	/** Takes an axe out of the ender chest and makes sure the server agrees it was taken. */
+	private static void checkTakingFromEnderChest(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("clear @a");
+		for (int attempt = 0; attempt < 20; attempt++) {
+			world.getServer().runCommand("clear @a");
+			world.getServer().runCommand("item replace entity @a enderchest.0 with diamond_axe");
+			context.waitTicks(3 + attempt % 3);
+			openInventory(context);
+			click(context, context.computeOnClient(mc -> button(mc, 0)));
+			context.waitForScreen(ContainerScreen.class);
+			context.waitTicks(3);
+			int clientMenu = context.computeOnClient(mc -> mc.player.containerMenu.containerId);
+			int serverMenu = world.getServer().computeOnServer(server ->
+					server.getPlayerList().getPlayers().getFirst().containerMenu.containerId);
+			check(clientMenu == serverMenu, "attempt " + attempt + ": client has menu " + clientMenu
+					+ " open but the server has " + serverMenu);
+			context.runOnClient(mc -> mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 0, 0,
+					ContainerInput.QUICK_MOVE, mc.player));
+			context.waitTicks(3);
+			closeScreen(context);
+			check(world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
+					.getInventory().countItem(Items.DIAMOND_AXE)) == 1, "the server does not think the axe was taken");
+		}
 	}
 
 	private static List<String> serverInventory(TestSingleplayerContext world) {

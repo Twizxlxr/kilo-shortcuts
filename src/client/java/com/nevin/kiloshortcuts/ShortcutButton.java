@@ -13,6 +13,7 @@ import net.minecraft.world.item.Items;
 public class ShortcutButton extends Button {
 
 	public static final int SIZE = 20;
+	private static final Component PUT_AWAY = Component.translatable("kiloshortcuts.put_away");
 
 	private final ItemStack icon;
 
@@ -20,6 +21,19 @@ public class ShortcutButton extends Button {
 		super(0, 0, SIZE, SIZE, Component.translatable(shortcut.name), onPress, DEFAULT_NARRATION);
 		this.icon = iconFor(shortcut.icon);
 		setTooltip(Tooltip.create(getMessage()));
+	}
+
+	/** Greys the button out while the player has items to put away first. */
+	public void setReady(boolean ready) {
+		if (active != ready) {
+			active = ready;
+			setTooltip(Tooltip.create(ready ? getMessage() : PUT_AWAY));
+		}
+	}
+
+	/** Like isMouseOver, but also true while greyed out. */
+	public boolean contains(double x, double y) {
+		return x >= getX() && x < getRight() && y >= getY() && y < getBottom();
 	}
 
 	private static ItemStack iconFor(String itemId) {

@@ -9,6 +9,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -52,7 +54,7 @@ public class KiloShortcuts implements ClientModInitializer {
 		// since closing it recentres the cursor, throw the item in whichever slot is mid-screen.
 		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
 			for (ShortcutButton button : buttons) {
-				if (button.isMouseOver(event.x(), event.y())) {
+				if (button.contains(event.x(), event.y())) {
 					button.mouseClicked(event, false);
 					return false;
 				}
@@ -66,18 +68,26 @@ public class KiloShortcuts implements ClientModInitializer {
 		AbstractContainerScreenAccessor position = (AbstractContainerScreenAccessor) screen;
 		int x = position.kiloshortcuts$getLeftPos();
 		int y = position.kiloshortcuts$getTopPos() - ShortcutButton.SIZE - GAP;
+		boolean ready = !hasLooseItems(screen.getMenu());
 		for (ShortcutButton button : buttons) {
 			button.setPosition(x, y);
+			button.setReady(ready);
 			x += ShortcutButton.SIZE + GAP;
 		}
+	}
+
+	/** Items on the cursor or in the 2x2 grid would be left behind, as the server isn't told the inventory closed. */
+	private static boolean hasLooseItems(InventoryMenu menu) {
+		return !menu.getCarried().isEmpty() || menu.getInputGridSlots().stream().anyMatch(Slot::hasItem);
 	}
 
 	private static void run(Minecraft minecraft, ShortcutConfig.Shortcut shortcut) {
 		if (minecraft.player == null) {
 			return;
 		}
-		// Close the inventory first so the server returns any item on the cursor or in the 2x2 grid.
-		minecraft.player.closeContainer();
+		// Only close our side. A close packet would race the command: 26.4 servers queue the two separately
+		// and can handle the close last, shutting the menu the command just opened and leaving ghost items.
+		minecraft.player.clientSideCloseContainer();
 		ClientPacketListener connection = minecraft.player.connection;
 		connection.sendCommand(pickCommand(connection, shortcut.commands));
 	}
