@@ -1,14 +1,20 @@
 package com.nevin.kiloshortcuts;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.nevin.kiloshortcuts.format.FormatScreen;
 import com.nevin.kiloshortcuts.mixin.AbstractContainerScreenAccessor;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import org.slf4j.Logger;
@@ -33,6 +39,17 @@ public class KiloShortcuts implements ClientModInitializer {
 				addButtons(minecraft, inventory);
 			}
 		});
+
+		KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("kiloshortcuts", "keys"));
+		KeyMapping openFormatter = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kiloshortcuts.formatter",
+				InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), category));
+		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
+			while (openFormatter.consumeClick()) {
+				if (minecraft.player != null && minecraft.gui.screen() == null) {
+					minecraft.gui.setScreen(new FormatScreen(minecraft));
+				}
+			}
+		});
 	}
 
 	private static boolean isEnabled(Minecraft minecraft) {
@@ -43,8 +60,12 @@ public class KiloShortcuts implements ClientModInitializer {
 	private static void addButtons(Minecraft minecraft, InventoryScreen screen) {
 		List<ShortcutButton> buttons = new ArrayList<>();
 		for (ShortcutConfig.Shortcut shortcut : config.buttons) {
-			buttons.add(new ShortcutButton(shortcut, button -> run(minecraft, shortcut)));
+			buttons.add(new ShortcutButton(shortcut.name, shortcut.icon, button -> run(minecraft, shortcut)));
 		}
+		buttons.add(new ShortcutButton("kiloshortcuts.button.formatter", "minecraft:name_tag", button -> {
+			minecraft.player.closeContainer();
+			minecraft.gui.setScreen(new FormatScreen(minecraft));
+		}));
 		Screens.getWidgets(screen).addAll(buttons);
 
 		layout(screen, buttons);

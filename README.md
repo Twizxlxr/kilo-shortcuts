@@ -1,16 +1,29 @@
 # Kilo Shortcuts
 
-A small client-side Fabric mod that adds buttons above the survival inventory for KiloCraft perk commands, so you don't have to type them.
+A small client-side Fabric mod that adds buttons above the survival inventory for KiloCraft perk commands, so you don't have to type them. It also has a text formatter for nicknames and chat.
 
 | Button | Command |
 | --- | --- |
 | Ender Chest | `/ec` |
 | Anvil | `/anvil` |
 | Crafting Table | `/craft` |
+| Name Tag | Opens the text formatter |
 
-The buttons only send the normal chat command. You still need a rank on the server that includes it.
+The command buttons only send the normal chat command. You still need a rank on the server that includes it.
 
 Not affiliated with KiloCraft.
+
+## Text formatter
+
+Makes colored text for `/nick` and chat, with a live preview.
+
+- Gradients with up to 8 colors, a color picker and presets
+- Bold, italic, underlined, strikethrough and scrambled text
+- Symbols, arrows, small caps and small numbers
+
+Highlight a word to style only that part. With nothing highlighted, changes apply to the part the cursor is in. "Plain" removes all formatting from a part.
+
+You can also open it with a key, set under Kilo Shortcuts in the controls menu.
 
 ## Install
 

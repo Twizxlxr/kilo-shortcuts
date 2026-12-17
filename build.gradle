@@ -30,6 +30,15 @@ fabricApi {
 	}
 }
 
+loom {
+	runs {
+		// Vulkan can lose the graphics device when the test window changes size.
+		named("clientGameTest") {
+			programArgs "--graphicsBackend", "opengl"
+		}
+	}
+}
+
 // If the game window closes early the client still exits normally, so check the test reached the end.
 tasks.named("runClientGameTest") {
 	def screenshots = layout.buildDirectory.dir("run/clientGameTest/screenshots").get().asFile

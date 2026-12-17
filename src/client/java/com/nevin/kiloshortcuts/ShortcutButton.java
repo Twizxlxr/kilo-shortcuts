@@ -17,9 +17,9 @@ public class ShortcutButton extends Button {
 
 	private final ItemStack icon;
 
-	public ShortcutButton(ShortcutConfig.Shortcut shortcut, OnPress onPress) {
-		super(0, 0, SIZE, SIZE, Component.translatable(shortcut.name), onPress, DEFAULT_NARRATION);
-		this.icon = iconFor(shortcut.icon);
+	public ShortcutButton(String name, String itemId, OnPress onPress) {
+		super(0, 0, SIZE, SIZE, Component.translatable(name), onPress, DEFAULT_NARRATION);
+		this.icon = iconFor(itemId);
 		setTooltip(Tooltip.create(getMessage()));
 	}
 
