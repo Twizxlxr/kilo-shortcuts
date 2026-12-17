@@ -1,0 +1,73 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+loom {
+	splitEnvironmentSourceSets()
+
+	mods {
+		"kiloshortcuts" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// In-game test: run with "gradlew runClientGameTest"
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "kiloshortcuts-test"
+		enableGameTests = false
+		enableClientGameTests = true
+	}
+}
+
+// If the game window closes early the client still exits normally, so check the test reached the end.
+tasks.named("runClientGameTest") {
+	def screenshots = layout.buildDirectory.dir("run/clientGameTest/screenshots").get().asFile
+	doLast {
+		if (!screenshots.list()?.any { it.endsWith("_finished.png") }) {
+			throw new GradleException("The game closed before the test finished")
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+	def props = ["version": project.version]
+	inputs.properties props
+
+	filesMatching("fabric.mod.json") {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_kiloshortcuts" }
+	}
+}

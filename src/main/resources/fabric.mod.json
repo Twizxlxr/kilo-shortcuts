@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "kiloshortcuts",
+	"version": "${version}",
+	"name": "Kilo Shortcuts",
+	"description": "Adds buttons to the inventory screen that run KiloCraft perk commands such as /ec, /anvil and /craft.",
+	"authors": [
+		"Nevin"
+	],
+	"contact": {},
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.nevin.kiloshortcuts.KiloShortcuts"
+		]
+	},
+	"mixins": [
+		{
+			"config": "kiloshortcuts.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
