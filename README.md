@@ -28,6 +28,7 @@ You can also open it with a key, set under Kilo Shortcuts in the controls menu.
 ## Install
 
 Requires Minecraft 26.4, Fabric Loader 0.20.1 or newer, and Fabric API. Put the jar in your `mods` folder.
+https://github.com/Twizxlxr/kilo-shortcuts/releases/download/v1.3.0/kiloshortcuts-1.3.0.jar
 
 ## Configure
 
