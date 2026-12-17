@@ -46,7 +46,7 @@ public class KiloShortcuts implements ClientModInitializer {
 
 		layout(screen, buttons);
 		// The inventory slides sideways when the recipe book opens, so follow it.
-		ScreenEvents.beforeExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> layout(screen, buttons));
+		ScreenEvents.beforeExtract(screen).register((s, graphics) -> layout(screen, buttons));
 	}
 
 	/** Lines the buttons up along the top edge of the inventory. */
@@ -73,7 +73,8 @@ public class KiloShortcuts implements ClientModInitializer {
 	/** Returns the first command the server has told us about, or the first one listed if none match. */
 	private static String pickCommand(ClientPacketListener connection, List<String> commands) {
 		for (String command : commands) {
-			if (connection.getCommands().getRoot().getChild(command.split(" ", 2)[0]) != null) {
+			if (!connection.commandSuggestions().parse(command, connection.getSuggestionsProvider()).parseResults()
+					.getContext().getNodes().isEmpty()) {
 				return command;
 			}
 		}

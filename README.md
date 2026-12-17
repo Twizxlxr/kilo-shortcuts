@@ -14,7 +14,7 @@ Not affiliated with KiloCraft.
 
 ## Install
 
-Requires Minecraft 26.2, Fabric Loader 0.19.3 or newer, and Fabric API. Put the jar in your `mods` folder.
+Requires Minecraft 26.4, Fabric Loader 0.20.1 or newer, and Fabric API. Put the jar in your `mods` folder.
 
 ## Configure
 

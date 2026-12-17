@@ -1,5 +1,6 @@
 package com.nevin.kiloshortcuts.test;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.nevin.kiloshortcuts.KiloShortcuts;
 import com.nevin.kiloshortcuts.ShortcutButton;
 import com.nevin.kiloshortcuts.ShortcutConfig;
@@ -46,9 +47,9 @@ public class ShortcutClientTest implements FabricClientGameTest {
 			click(context, context.computeOnClient(mc -> Screens.getWidgets(mc.gui.screen()).stream()
 					.filter(ImageButton.class::isInstance).findFirst().orElseThrow()));
 			context.waitTicks(5);
+			context.takeScreenshot("inventory-recipe-book");
 			int after = context.computeOnClient(mc -> button(mc, 0).getX());
 			check(before != after, "buttons did not follow the inventory");
-			context.takeScreenshot("inventory-recipe-book");
 			closeScreen(context);
 
 			clickShortcut(context, 0, ContainerScreen.class);
@@ -106,7 +107,7 @@ public class ShortcutClientTest implements FabricClientGameTest {
 		context.getInput().setCursorPos((widget.getX() + widget.getWidth() / 2.0) * scale,
 				(widget.getY() + widget.getHeight() / 2.0) * scale);
 		context.waitTick();
-		context.getInput().pressMouse(0);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
 	private static int buttonCount(ClientGameTestContext context) {

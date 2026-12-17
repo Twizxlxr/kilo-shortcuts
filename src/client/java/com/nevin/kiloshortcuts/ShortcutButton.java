@@ -29,7 +29,7 @@ public class ShortcutButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+	protected void extractContents(GuiGraphicsExtractor graphics) {
 		extractDefaultSprite(graphics);
 		graphics.fakeItem(icon, getX() + 2, getY() + 2);
 	}
