@@ -3,6 +3,7 @@ package com.nevin.kiloshortcuts;
 import com.nevin.kiloshortcuts.mixin.AbstractContainerScreenAccessor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -47,6 +48,17 @@ public class KiloShortcuts implements ClientModInitializer {
 		layout(screen, buttons);
 		// The inventory slides sideways when the recipe book opens, so follow it.
 		ScreenEvents.beforeExtract(screen).register((s, graphics) -> layout(screen, buttons));
+		// Don't let the inventory handle clicks on our buttons. It would see a click outside its panel and,
+		// since closing it recentres the cursor, throw the item in whichever slot is mid-screen.
+		ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> {
+			for (ShortcutButton button : buttons) {
+				if (button.isMouseOver(event.x(), event.y())) {
+					button.mouseClicked(event, false);
+					return false;
+				}
+			}
+			return true;
+		});
 	}
 
 	/** Lines the buttons up along the top edge of the inventory. */

@@ -71,8 +71,71 @@ public class ShortcutClientTest implements FabricClientGameTest {
 			check(world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
 					.getInventory().countItem(Items.DIAMOND) == 5), "server lost the carried item");
 			closeScreen(context);
+
+			checkNothingMoves(context, world);
+			toggleRecipeBook(context);
+			checkNothingMoves(context, world);
 			context.takeScreenshot("finished");
 		}
+	}
+
+	/** With every slot full, no button may move or drop anything. */
+	private static void checkNothingMoves(ClientGameTestContext context, TestSingleplayerContext world) {
+		for (int slot = 0; slot < 36; slot++) {
+			String name = slot < 9 ? "hotbar." + slot : "inventory." + (slot - 9);
+			String item = slot == 9 ? "water_bucket" : "stick " + (slot + 1);
+			world.getServer().runCommand("item replace entity @a " + name + " with " + item);
+		}
+		context.waitTicks(5);
+		List<String> before = serverInventory(world);
+
+		List<Class<? extends Screen>> screens = List.of(ContainerScreen.class, AnvilScreen.class, CraftingScreen.class);
+		for (int index = 0; index < screens.size(); index++) {
+			for (boolean slowRelease : new boolean[]{false, true}) {
+				openInventory(context);
+				if (slowRelease) {
+					int i = index;
+					pointAt(context, context.computeOnClient(mc -> button(mc, i)));
+					context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
+					context.waitForScreen(screens.get(index));
+					context.waitTicks(3);
+					context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+				} else {
+					int i = index;
+					click(context, context.computeOnClient(mc -> button(mc, i)));
+					context.waitForScreen(screens.get(index));
+				}
+				context.waitTicks(5);
+				closeScreen(context);
+				List<String> after = serverInventory(world);
+				check(before.equals(after), "button " + index + " changed the inventory:\n" + before + "\n" + after);
+			}
+		}
+
+		// Right-clicking a button does nothing, and must not count as clicking outside the inventory.
+		openInventory(context);
+		pointAt(context, context.computeOnClient(mc -> button(mc, 0)));
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		context.waitTicks(5);
+		check(context.computeOnClient(mc -> mc.gui.screen() instanceof InventoryScreen), "right click closed the inventory");
+		closeScreen(context);
+		check(before.equals(serverInventory(world)), "right click changed the inventory");
+	}
+
+	private static List<String> serverInventory(TestSingleplayerContext world) {
+		return world.getServer().computeOnServer(server -> server.getPlayerList().getPlayers().getFirst()
+				.getInventory().getNonEquipmentItems().stream().map(Object::toString).toList());
+	}
+
+	/** Moves the inventory, which changes the slot in the middle of the screen. */
+	private static void toggleRecipeBook(ClientGameTestContext context) {
+		openInventory(context);
+		int before = context.computeOnClient(mc -> button(mc, 0).getX());
+		click(context, context.computeOnClient(mc -> Screens.getWidgets(mc.gui.screen()).stream()
+				.filter(ImageButton.class::isInstance).findFirst().orElseThrow()));
+		context.waitTicks(5);
+		check(before != context.computeOnClient(mc -> button(mc, 0).getX()), "recipe book did not toggle");
+		closeScreen(context);
 	}
 
 	private static void checkServerMatching() {
@@ -103,11 +166,15 @@ public class ShortcutClientTest implements FabricClientGameTest {
 	}
 
 	private static void click(ClientGameTestContext context, AbstractWidget widget) {
+		pointAt(context, widget);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+	}
+
+	private static void pointAt(ClientGameTestContext context, AbstractWidget widget) {
 		double scale = context.computeOnClient(mc -> (double) mc.getWindow().getGuiScale());
 		context.getInput().setCursorPos((widget.getX() + widget.getWidth() / 2.0) * scale,
 				(widget.getY() + widget.getHeight() / 2.0) * scale);
 		context.waitTick();
-		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
 	private static int buttonCount(ClientGameTestContext context) {
