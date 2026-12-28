@@ -60,6 +60,17 @@ public class FormatScreen extends Screen {
 	private PartStyle shownStyle;
 	private int shownSwatches;
 
+	// What's drawn every frame, worked out only when it changes.
+	private Component header;
+	private Component pageName;
+	private Component preview;
+	private int previewWidth;
+	private int tagsLength;
+	/** The part marked in the preview, and where the mark goes. Null if it has to be worked out again. */
+	private TextFormat.Range marked;
+	private int markFrom;
+	private int markTo;
+
 	public FormatScreen(Minecraft minecraft) {
 		super(minecraft, minecraft.font, Component.translatable("kiloshortcuts.format.title"));
 		if (FORMAT.text().isEmpty() && minecraft.player != null) {
@@ -97,6 +108,8 @@ public class FormatScreen extends Screen {
 
 		addPresets(y + middleHeight + GAP);
 		addActions(top + panelHeight - ROW);
+		header = Component.literal("✎ ").append(title);
+		pageName = Component.translatable("kiloshortcuts.format.page." + SpecialCharacters.PAGES.get(characterPage).name());
 		update();
 	}
 
@@ -325,14 +338,18 @@ public class FormatScreen extends Screen {
 		onClose();
 	}
 
-	/** Enables only the buttons that would work with the current text. */
+	/** Call after any change to the text or its styles. Enables only the buttons that would work with it. */
 	private void update() {
 		if (copy == null) {
 			return;
 		}
+		preview = FORMAT.toPreview();
+		previewWidth = Math.max(1, font.width(preview));
+		tagsLength = FORMAT.toTags().length();
+		marked = null;
 		boolean empty = FORMAT.text().isBlank();
 		boolean spaces = FORMAT.text().contains(" ");
-		boolean tooLong = FORMAT.toTags().length() > CHAT_LIMIT;
+		boolean tooLong = tagsLength > CHAT_LIMIT;
 		setNick.active = !empty && !spaces;
 		setNick.withHint(spaces ? Component.translatable("kiloshortcuts.format.no_spaces") : null);
 		toChat.active = !empty && !tooLong;
@@ -353,20 +370,16 @@ public class FormatScreen extends Screen {
 
 		super.extractRenderState(graphics);
 
-		graphics.text(font, Component.literal("✎ ").append(title), left + 5, top + 4, Theme.ACCENT);
-		Component page = Component.translatable("kiloshortcuts.format.page." + SpecialCharacters.PAGES.get(characterPage).name());
-		graphics.centeredText(font, page, charactersLeft + charactersWidth / 2, middleTop + 4, Theme.ACCENT);
-		int length = FORMAT.toTags().length();
-		String counter = length + "/" + CHAT_LIMIT;
+		graphics.text(font, header, left + 5, top + 4, Theme.ACCENT);
+		graphics.centeredText(font, pageName, charactersLeft + charactersWidth / 2, middleTop + 4, Theme.ACCENT);
+		String counter = tagsLength + "/" + CHAT_LIMIT;
 		graphics.text(font, counter, left + panelWidth - HEADER_HEIGHT - GAP - 5 - font.width(counter), top + 4,
-				length > CHAT_LIMIT ? Theme.ERROR : Theme.TEXT_DIM);
+				tagsLength > CHAT_LIMIT ? Theme.ERROR : Theme.TEXT_DIM);
 		drawPreview(graphics);
 		drawHint(graphics);
 	}
 
 	private void drawPreview(GuiGraphicsExtractor graphics) {
-		Component preview = FORMAT.toPreview();
-		int previewWidth = Math.max(1, font.width(preview));
 		float scale = Math.min(2, (panelWidth - 12f) / previewWidth);
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(left + panelWidth / 2f, previewTop + PREVIEW_HEIGHT / 2f);
@@ -375,9 +388,12 @@ public class FormatScreen extends Screen {
 		// Mark the part being edited, unless that's all of it.
 		TextFormat.Range active = activeRange();
 		if (active.to() - active.from() < FORMAT.text().length()) {
-			int from = font.width(FORMAT.previewUntil(active.from(), false));
-			int to = font.width(FORMAT.previewUntil(active.to(), false));
-			graphics.fill(from - previewWidth / 2, 6, to - previewWidth / 2, 7, Theme.ACCENT);
+			if (!active.equals(marked)) {
+				marked = active;
+				markFrom = font.width(FORMAT.previewUntil(active.from(), false));
+				markTo = font.width(FORMAT.previewUntil(active.to(), false));
+			}
+			graphics.fill(markFrom - previewWidth / 2, 6, markTo - previewWidth / 2, 7, Theme.ACCENT);
 		}
 		graphics.pose().popMatrix();
 	}

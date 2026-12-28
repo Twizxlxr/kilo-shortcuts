@@ -1,6 +1,7 @@
 package com.nevin.kiloshortcuts.format;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Matrix3x2f;
 
 /** Colours of the flat look used by the formatter. */
 final class Theme {
@@ -21,5 +22,14 @@ final class Theme {
 
 	static void panel(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
 		graphics.fill(x, y, x + width, y + height, PANEL);
+	}
+
+	/** Like fillGradient, but from left to right. */
+	static void fillSideways(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom, int from, int to) {
+		graphics.pose().pushMatrix();
+		// A quarter turn, so that down becomes right.
+		graphics.pose().mul(new Matrix3x2f(0, -1, 1, 0, left, bottom));
+		graphics.fillGradient(0, 0, bottom - top, right - left, from, to);
+		graphics.pose().popMatrix();
 	}
 }

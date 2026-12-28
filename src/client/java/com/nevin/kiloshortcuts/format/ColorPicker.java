@@ -70,14 +70,14 @@ class ColorPicker extends AbstractWidget {
 		int left = getX();
 		int top = getY();
 		int bottom = getBottom();
-		for (int i = 0; i < squareWidth; i++) {
-			int color = toRgb(hue, (float) i / (squareWidth - 1), 1);
-			graphics.fillGradient(left + i, top, left + i + 1, bottom, 0xFF000000 | color, 0xFF000000);
-		}
+		// White to the full colour going right, then darkened to black going down.
+		Theme.fillSideways(graphics, left, top, left + squareWidth, bottom, 0xFFFFFFFF, 0xFF000000 | toRgb(hue, 1, 1));
+		graphics.fillGradient(left, top, left + squareWidth, bottom, 0x00000000, 0xFF000000);
 		int barLeft = left + squareWidth + GAP;
-		for (int i = 0; i < getHeight(); i++) {
-			graphics.fill(barLeft, top + i, barLeft + BAR_WIDTH, top + i + 1,
-					0xFF000000 | toRgb((float) i / getHeight(), 1, 1));
+		// Hues blend evenly between these six.
+		for (int i = 0; i < 6; i++) {
+			graphics.fillGradient(barLeft, top + i * getHeight() / 6, barLeft + BAR_WIDTH, top + (i + 1) * getHeight() / 6,
+					0xFF000000 | toRgb(i / 6f, 1, 1), 0xFF000000 | toRgb((i + 1) / 6f, 1, 1));
 		}
 
 		int markerX = left + Math.round(saturation * (squareWidth - 1));

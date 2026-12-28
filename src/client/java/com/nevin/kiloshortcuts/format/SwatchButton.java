@@ -35,10 +35,12 @@ class SwatchButton extends Button implements Hinted {
 		if (current.isEmpty()) {
 			return;
 		}
+		int left = getX() + 1;
 		int inner = getWidth() - 2;
-		for (int i = 0; i < inner; i++) {
-			int color = Colors.gradient(current, (float) i / (inner - 1));
-			graphics.fill(getX() + 1 + i, getY() + 1, getX() + 2 + i, getBottom() - 1, 0xFF000000 | color);
+		int steps = Math.max(1, current.size() - 1);
+		for (int i = 0; i < steps; i++) {
+			Theme.fillSideways(graphics, left + i * inner / steps, getY() + 1, left + (i + 1) * inner / steps, getBottom() - 1,
+					0xFF000000 | current.get(i), 0xFF000000 | current.get(Math.min(i + 1, current.size() - 1)));
 		}
 	}
 }
